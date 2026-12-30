@@ -10,6 +10,14 @@ Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cach
 
 选择一种方式即可。请在安装前核对来源，安装后按 Harness 提示启用插件。若侧栏未出现入口，完成当前任务后再重启客户端。
 
+**通过 npm 安装**
+
+在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.0`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.0)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
+
+```sh
+dsh plugin --profile web add dsh-agent-usage-panel@1.0.0
+```
+
 **在「发现」中搜索**
 
 1. 在「插件 → 实验性插件」启用「自定义插件索引」。
@@ -20,7 +28,7 @@ Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cach
 https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/main/index.json
 ```
 
-**直接安装**
+**通过 GitHub 发布包安装**
 
 在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.0/dsh-agent-usage-panel-1.0.0.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
 
@@ -28,7 +36,7 @@ https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/main/index.js
 dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.0/dsh-agent-usage-panel-1.0.0.tgz
 ```
 
-以上两种方式均由插件作者提供。DeepSeek Harness 的[索引机制](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)允许用户选择索引源。本项目为独立社区插件，与 DeepSeek 官方无隶属关系。
+以上三种方式任选一种。DeepSeek Harness 的[索引机制](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)允许用户选择索引源。本项目为独立社区插件，与 DeepSeek 官方无隶属关系。
 
 ## 查看和核对用量
 
