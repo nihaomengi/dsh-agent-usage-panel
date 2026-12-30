@@ -1,6 +1,6 @@
 # Agent Usage Panel for DeepSeek Harness
 
-在 Harness 侧栏打开「用量分析」，查看 Token、缓存、模型费用、会话和逐次请求。独立模式在本机运行，无需 API Key、外部服务或额外运行程序。界面使用中文，支持浅色、深色和窄窗口。
+在 Harness 侧栏打开「用量分析」，查看 Token、缓存、模型费用、会话和逐次请求。本地用量分析支持离线运行。在线汇率和账号余额需要联网。界面使用中文，支持浅色、深色和窄窗口。
 
 Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cache hits, estimated model costs and session requests offline. No API key required. The panel uses a Chinese UI.
 
@@ -8,16 +8,33 @@ Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cach
 
 ![用量概览及交互趋势，图中为演示数据](assets/dashboard.png)
 
+## 插件自动更新
+
+在「用量分析」顶部选择云下载图标「插件更新」，可查看当前版本、[npm 稳定版](https://registry.npmjs.org/dsh-agent-usage-panel/latest)和上次检查时间。
+
+- **自动安装**。本机已登记的独立安装和 npm 安装默认每 24 小时检查一次。启动 Harness 时若已到期，会延迟 15 秒再检查。点「检查更新」会立即检查，在此模式下也会自动安装通过校验的新版。兼容的本机安装会优先尝试在原窗口热更新。
+- **仅提醒**。每天检查一次，发现新版会在工具栏显示圆点。点「立即安装」才下载。
+- **关闭**。停止定时检查，仍可手动查询和安装。此设置与用量的「立即刷新」和每分钟刷新互相独立。
+- 检查只访问固定的 npm 包地址，不附带会话内容、本机账本或平台凭据。插件核对 [npm 注册表签名](https://docs.npmjs.com/about-registry-signatures/)、版本和下载文件的 SHA-512 摘要。仅接受兼容的正式版，不降级。断网或校验失败时可继续使用当前版本。
+- 安装器登记的独立目录用本地清单核对文件，存在本地更改时停止替换。同级的 `dsh-agent-usage-panel-updates` 目录保存设置和每次安装前的 `backup-*` 备份。切换失败时尝试自动恢复。若需手动回退，先关闭自动更新、退出 Harness，将当前插件目录另存，再把备份目录复制为原目录名，保留其中的隐藏清单。
+- npm 安装交给 Harness 插件管理器处理。源码、Git 和其他不支持自动替换的来源需要在插件管理中手动升级。更新范围仅为此插件，不更新 Agent Usage 统计程序、CC Switch 或 Harness 本身。
+
+### 热更新
+
+看到「支持热更新」时，兼容的独立安装会在用量查询和日志同步空闲后请求 Harness 切换插件。等候超过两分钟、宿主要求重启或文件核对失败时，面板会提示尚未生效。可用时点「重试热更新」即可重试，不重复下载。通过 npm 安装的插件遵循 Harness 插件管理器的生效方式。
+
+热更新只在当前窗口内存中短暂交接筛选状态和一份当前视图，最长 15 秒。新版会重新读取数据。只有界面版本和宿主报告的运行版本一致，才会显示「已热更新」。从尚不支持热更新的旧版首次升级时，可能仍需重新加载插件或重启一次 Harness。
+
 ## 安装
 
 选择一种方式即可。请在安装前核对来源，安装后按 Harness 提示启用插件。若侧栏未出现入口，完成当前任务后再重启客户端。
 
 **通过 npm 安装**
 
-在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.1`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.1)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
+在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.11`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.11)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
 
 ```sh
-dsh plugin --profile web add dsh-agent-usage-panel@1.0.1
+dsh plugin --profile web add dsh-agent-usage-panel@1.0.11
 ```
 
 **在「发现」中搜索**
@@ -32,10 +49,10 @@ https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/main/index.js
 
 **通过 GitHub 发布包安装**
 
-在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.1/dsh-agent-usage-panel-1.0.1.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
+在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.11/dsh-agent-usage-panel-1.0.11.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
 
 ```sh
-dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.1/dsh-agent-usage-panel-1.0.1.tgz
+dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.11/dsh-agent-usage-panel-1.0.11.tgz
 ```
 
 以上三种方式任选一种。DeepSeek Harness 的[索引机制](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)允许用户选择索引源。本项目为独立社区插件，与 DeepSeek 官方无隶属关系。
@@ -43,17 +60,51 @@ dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel
 ## 查看和核对用量
 
 - 选择今天、近 7 天或 30 天。今天按小时显示，跨天窗口使用系统本地日期。曲线支持切换 Token、费用和请求数，键盘方向键也可以读数。
-- 点击模型查看相关会话，点击会话短编号查看最近 100 条请求。汇总统计整个筛选范围。每个维度先按费用取前 100 组，再支持对这些行按其他指标排序。
-- 「刷新」读取变化的日志，「同步日志」在独立模式下重新扫描当前会话目录。原始输入、缓存读、缓存写各合计一次，推理 Token 已包含在输出中。派生会话不重复计算创建前重放的历史响应。
+- 趋势图下方列出当前指标的峰值时段及其占比。打开「时段明细」可按时间、费用、Token、请求数排序，逐行核对金额和用量。圆环可在费用和 Token 构成之间切换。
+- 「用量与计价」显示完整数字。普通输入、缓存读取、缓存写入、其他输出和推理输出五项之和等于总 Token。缓存命中率按缓存读取除以输入合计计算。每百万 Token 均费根据已计价总额与总量计算，可能包含多种模型或费率。用量不全或有未定价 Token 时隐藏不可靠的均费。
+- 点击明细行左侧的箭头展开用量、费用来源、首次和最近时间、失败记录与平均耗时。点击数字列标题切换排序方向，搜索框只过滤当前明细表。切到「完整数字」可直接核对 Token 数。点击模型名称查看其费用构成和相关会话。
+- 会话内可以按时间、Token、费用和耗时排查请求，支持搜索模型、状态和报价来源。展开请求可核对缓存写入、推理、报价日期、输入档位等来源提供的字段。参考单价按所选币种 / 百万 Token 显示，保留原始美元小计，平台上报总价不做拆分。缺失的字段显示「—」，未定价用量单列。
+- 绑定版额度页在快照提供相应信息时显示余额、已用量、上限、剩余百分比、剩余次数、共享模型、记录及重置时间。停用和过期后隐藏旧余量。
+- 在项目栏展开「默认工作区」或其他项目，即可逐条查看所选时段内有用量的对话。只有一个项目时自动展开。点对话名查看合计、模型分布与逐次请求，点左侧箭头可分别查看「仅主对话」和各个子任务。子任务费用已计入对话合计。只在子任务中有消耗的时段也会保留对应的对话。
+- 依据 Harness 日志记录的父子关系归组，同名对话用序号区分。缺少关联信息时单独展示，不按标题推断。没有会话标识的来源会标为「未关联对话」。完整目录和请求翻页需要独立模式或支持对话索引的本机账本，旧账本仍可使用会话排行。
+- 点击模型查看相关会话，会话列表的「项目名称」优先显示工作区名或项目目录名。默认工作区会显示会话标题或子任务名，同名会话可用子任务标签、角色和时间区分。点击名称可查看请求明细，每页 100 条，可直接选择页码。汇总覆盖整个筛选范围。排行按费用取前 100 组，项目栏的对话清单不受此上限影响。
+- 点击左上角图标可展开或收起项目列表。按项目名、对话名、子任务名或模型名搜索，使用排序按钮切换费用、Token、最近使用和名称排序。选定项目后，趋势、费用构成、排行及会话详情都只统计该项目。点击「全部项目」可返回汇总。
+- 点击顶部币种按钮，按中文、英文或代码搜索。默认显示人民币。项目、趋势、排行、请求和模型参考单价按同一汇率折算。账户余额保留原币，旁列所选币种的估算值，Token、积分、次数和百分比不参与换算。
+- 通过 [Frankfurter v2](https://frankfurter.dev/) 获取美元基准公开参考汇率。面板打开时按天缓存，每种报价标明自己的数据日期。点「更新汇率」可以手动刷新。不把金额、会话或凭据传给汇率服务。不同币种的报价日期可能不同，当前参考换算不还原历史结算金额。
+- 可选择「人民币采用账本汇率」。也可点「自定汇率」填写 3 至 8 位字母代码和 1 美元对应的金额，覆盖单个币种。网络失败时优先保留缓存，人民币缺少报价时使用账本汇率或 6.8 的离线参考值，其他币种没有有效报价时回到美元并提示。
+- 点击「本月」可查看月初至今的数据，「全部」可查看全部已接入的历史。选择「自定义」，填写开始和结束日期后点「应用时段」。默认包含首尾两天。打开「精确到分钟」可以选择跨天或同一天内的时间段，按本机时间统计，包含结束分钟。点击「修改时段」重新选择，点击任一预设可退出自定义模式。
+- 自定义时段适用于用量、趋势、费用和会话请求，额度仍显示最近快照。一天内按小时、2 到 366 天按天，更长区间按月汇总。绑定 Windows 账本时，分钟筛选和完整长区间趋势需要支持该功能的统计程序。
+- 在同一批数据内切换模型、会话、项目等维度时，直接显示已汇总的表格。切换日期或范围时，面板保留上一次的结果并标注其范围，直到新数据就绪。切到其他侧栏再回来时，会保留筛选条件和滚动位置。窗口内存保留最近 32 个查询，项目、时段、模型和会话分别缓存。过期后先显示同一天的旧结果，后台更新成功后再替换。宿主在本机内存中最多复用 24 份已完成的总览，合计不超过 12 MB，最多复用 5 分钟，且不会超过当前刷新间隔。缓存不会写入浏览器存储。
+- 绑定本机统计程序时，连续查询复用一个空闲的只读 MCP 进程。空闲 75 秒或插件卸载后退出。配套统计程序在内存中保留最近一个筛选时段的分组，最多 4096 行，超过时完整流式计算。切换项目和模型无需重复扫描同一批数据。账本或附加数据源版本改变时重新汇总。手动和定时刷新都跳过结果与分组缓存，日志同步仍是独立命令。
+- 顶部「立即刷新」绕过查询结果缓存，读取最新用量。旁边可设置自动刷新，默认每 1 分钟一次，可选预设间隔、「仅手动」或「自定义」输入 1 至 86400 秒。浏览器本地存储仅保存间隔、币种偏好和公开或自定的汇率。选「仅手动」后不定时查询，打开其他筛选条件时仍会按需加载。
+- 自动刷新仅在面板可见时运行，每次读取结束后开始计时。回到已到期的面板会补刷一次。正在进行的读取不会叠加，失败时保留最近一次成功的结果。用量页在独立模式下复用未变化的日志，绑定模式下先增量同步本机已启用的数据源。在额度和接入设置页面刷新会查询 Harness 当前登录账号和读取本机快照。其他平台的 API 仅在主动查询或验证时调用。
+- 「同步日志」在独立模式下重新扫描当前会话目录并显示导入结果。原始输入、缓存读、缓存写各合计一次，推理 Token 已包含在输出中。派生会话不重复计算创建前重放的历史响应。
 - 独立模式按 [DeepSeek API 公开价格](https://api-docs.deepseek.com/quick_start/pricing/)的 2026-12-30 快照估算美元费用。仅计算可识别的 DeepSeek 直连渠道及 Flash、V4 Pro 等已匹配模型。按 UTC 周一到周五 01:00–04:00 和 06:00–10:00 估算峰时，未校正中国法定节假日、渠道折扣、订阅权益及历史调价。未识别的模型单列未定价 Token。实际扣款以平台账单为准。
 
 ![选择单个模型后展开会话，图中为演示数据](assets/session.png)
 
 ## 数据范围与可选接入
 
-独立模式从 `DSH_HOME/sessions` 或默认的 `~/.dsh/sessions` 读取 `session*.jsonl`、`.zst`、`.zstd`。解析过程在本地进行，仅将计量记录保留在内存中。面板不输出对话正文、完整项目路径或会话原始 ID。项目显示目录末段和短编号。仅本机、经 Harness 验证的所有者浏览器会话可读取面板接口。插件不上传日志，不请求在线模型，不增加监听端口。
+独立模式从 `DSH_HOME/sessions` 或默认的 `~/.dsh/sessions` 读取 `session*.jsonl`、`.zst`、`.zstd`。解析过程在本地进行，仅将计量记录保留在内存中。面板不输出对话正文、完整项目路径或会话原始 ID。项目名称只取工作区名或目录末段。列表还会从本机 Harness 的工作区和会话元数据中匹配标题、子任务标签，不截取对话正文作标题。仅本机、经 Harness 验证的所有者浏览器会话可读取面板接口。插件不上传日志，不请求在线模型，不增加监听端口。
 
-为保护宿主资源，单次读取最多 4096 个文件、25 万条记录。超大、损坏或未完成的记录会提示数据可能不完整。独立模式没有账号授权或实时余额接口。
+为保护宿主资源，单次读取最多 4096 个文件、25 万条记录。超大、损坏或未完成的记录会提示数据可能不完整。
+### 额度与接入设置
+
+- 两种模式都显示「用量」「额度」「接入设置」。账号服务可用时，面板通过 Harness 官方账号扩展读取登录状态、充值和赠送钱包。未登录时请在 Harness 的「设置 → 账号」登录。插件不读取宿主凭据文件，不复制登录令牌。API 账号可能与登录账号相同，金额分开展示。
+- 独立模式在「接入设置」支持通过 [DeepSeek 官方余额接口](https://api-docs.deepseek.com/api/get-user-balance/) 单次查询。API Key 只用于本次请求，不持久化。接口失败时保留未知状态。
+- 绑定支持账号接入的 Windows 账本后，「接入设置」会列出预设平台。可在此单次查询，或验证后用 Windows 当前用户加密保存，后续查询不必重新输入。凭据由本机所有者通过 Harness 同源接口提交，再经独立进程标准输入送入账号中心，不写入命令行和额度快照。单次查询会在账本中更新额度快照。更换失败保留原绑定。解除绑定会删除该平台的加密凭据及受管快照，保留历史用量。
+- 依赖官方客户端登录、日志或手动录入的平台在各自的接入卡里标明。平台未提供的上限和重置时间不做推算。
+
+
+**Windows 绑定**
+
+下载 [Agent Usage 1.4.1](https://github.com/nihaomengi/Agent-Usage/releases/tag/v1.4.1) 的 Windows x64 包并完整解压。菜单里的币种换算、当前 Harness 登录钱包、DeepSeek API 单次查询和本地会话统计可独立使用。多平台账号接入需要绑定账本。已有绑定时，保留原来的数据目录和配置即可。
+
+新用户在 Harness 数据目录（默认 `~/.dsh`，自定义时为 `DSH_HOME`）中创建 `dsh-agent-usage.json`。只填写自己信任的本机程序的绝对路径，示例中的路径请换成实际解压位置。请勿把任何密钥写入此文件。
+
+```json
+{"executable":"D:/Apps/Agent-Usage/agent-usage.exe"}
+```
 
 如果 Windows 上已通过 [Agent Usage](https://github.com/nihaomengi/Agent-Usage) 安装器绑定了 `DSH_HOME/dsh-agent-usage.json`，本插件会复用绑定的 `agent-usage.exe`。此模式下选用「全部 Agent」查看已接入的账本，「额度」查看最近保存的余额与重置时间。点「同步日志」会调用本地程序增量导入已启用的数据源。请只使用本人信任的安装器及程序路径。原有侧栏版用户可停用旧面板，避免同时出现两个入口。
 
@@ -70,6 +121,10 @@ npm pack --ignore-scripts
 
 ## 引用与致谢
 
+- 汇率数据来自 [Frankfurter](https://frankfurter.dev/)。当前登录钱包使用 Harness 的 `@deepseek-ai/dsh-client-ui-settings-account` 与 `@deepseek-ai/dsh-deepseek-account` 接口，独立 API 查询依据 [DeepSeek 余额文档](https://api-docs.deepseek.com/api/get-user-balance/)。
+
+- 插件热更新使用 Harness 提供的 [宿主热重载](https://www.npmjs.com/package/@deepseek-ai/dsh-hmr) 和 [客户端模块](https://www.npmjs.com/package/@deepseek-ai/dsh-client-modules) 接口。
+- 项目列表、用量总览和图表排版参考了作者在 CC Switch 中使用的个人版 Codex Usage 面板。
 - 本插件的侧栏面板和本机连接沿用了 [nihaomengi 的 Agent Usage 绑定版](https://github.com/nihaomengi/Agent-Usage/tree/4bc8e4c765298e6b15ec7567403de4ee9624a5c2/plugins/deepseek-harness)的实现。感谢 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 团队提供的[侧栏入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-sidebar/README.zh.md)、[主面板接口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-layout/README.zh.md)和[插件索引规范](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。界面使用宿主提供的 [React](https://react.dev/)。
 - 独立模式按 [DeepSeek API 官方价目表](https://api-docs.deepseek.com/quick_start/pricing/)估算费用。多帧 Zstandard 日志按 [Y. Collet 和 M. Kucherawy 编写的 RFC 8878 第 3.1 节](https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1)划分帧，使用 [Node.js 的 Zstandard 接口](https://nodejs.org/api/zlib.html#zlibzstddecompresssyncbuffer-options)解压。
 - 绑定模式使用 [Agent Usage 账本](https://github.com/nihaomengi/Agent-Usage#引用与致谢)中的金额。工作台的内置价目表沿用了 [zJay26 / Codex Usage v3.0.0](https://github.com/zJay26/codex-usage/blob/v3.0.0/internal/pricing/catalog.json) 的数据，原作者为 Codex Usage contributors，保留其 [MIT 许可](https://github.com/zJay26/codex-usage/blob/v3.0.0/LICENSE)。工作台还收录了 [BerriAI / LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 的部分报价，详见[上游许可](https://github.com/BerriAI/litellm/blob/main/LICENSE)。

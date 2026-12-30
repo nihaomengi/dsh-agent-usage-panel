@@ -1,7 +1,7 @@
 {
   "name": "dsh-agent-usage-panel",
-  "version": "1.0.1",
-  "description": "Agent Usage Panel for DeepSeek Harness · 本地模型用量、缓存、费用估算、趋势与会话请求明细",
+  "version": "1.0.11",
+  "description": "Agent Usage Panel for DeepSeek Harness · 项目与对话明细、多币种费用、账号接入与额度查询",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "keywords": [
@@ -34,6 +34,7 @@
     "README.md",
     "cordis.patch.yml",
     "native.js",
+    "updater.js",
     "LICENSE"
   ],
   "dsh": {
