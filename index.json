@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "title": {
+    "zh": "Agent Usage 用量分析",
+    "en": "Agent Usage for DeepSeek Harness"
+  },
+  "description": {
+    "zh": "由 nihaomengi 维护的本机用量面板",
+    "en": "Local usage panel by nihaomengi"
+  },
+  "metadata": {
+    "categories": {
+      "usage": {
+        "title": {
+          "zh": "用量统计",
+          "en": "Usage"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-agent-usage-panel",
+      "title": {
+        "zh": "Agent Usage Panel · 用量分析",
+        "en": "Agent Usage Panel"
+      },
+      "description": {
+        "zh": "侧栏查看本机 Harness 的 Token、缓存命中率、按模型估算的费用、交互趋势和会话请求明细。无需账号密钥或单独安装程序。可选连接本机 Agent Usage。",
+        "en": "Inspect local DeepSeek Harness tokens, cache hits, model costs, interactive trends and individual session requests. Works offline without keys. Optional Agent Usage integration. Chinese UI."
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4KICA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9Ii42OCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2NmM2ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDY0ZTUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIHJ4PSIyNCIgZmlsbD0idXJsKCNza3kpIi8+CiAgPHBhdGggZD0iTTI1IDY3VjUxbTIzIDE2VjI4bTIzIDM5VjM5IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgo8L3N2Zz4K",
+      "author": "nihaomengi",
+      "homepage": "https://github.com/nihaomengi/dsh-agent-usage-panel",
+      "repository": {
+        "url": "https://github.com/nihaomengi/dsh-agent-usage-panel"
+      },
+      "metadata": {
+        "category": "usage",
+        "keywords": [
+          "dsh",
+          "dsh-plugin",
+          "deepseek-harness",
+          "agent-usage",
+          "tokens",
+          "usage",
+          "analytics",
+          "cost",
+          "用量分析",
+          "模型费用",
+          "Agent Usage Panel",
+          "用量分析",
+          "模型消耗",
+          "会话费用",
+          "成本",
+          "Token 统计"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798633072,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/nihaomengi/dsh-agent-usage-panel.git",
+            "commit": "9b55017aa6ad7470920919a2dd87f9bbb546492b"
+          },
+          "engines": {
+            "dsh": ">=0.2.1 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}
