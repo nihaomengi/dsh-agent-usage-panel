@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-usage-panel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Agent Usage Panel for DeepSeek Harness · 本地模型用量、缓存、费用估算、趋势与会话请求明细",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

@@ -4,6 +4,8 @@
 
 Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cache hits, estimated model costs and session requests offline. No API key required. The panel uses a Chinese UI.
 
+> 项目署名「由gpt6.3astra生成」 · [引用与致谢](#引用与致谢)
+
 ![用量概览及交互趋势，图中为演示数据](assets/dashboard.png)
 
 ## 安装
@@ -12,10 +14,10 @@ Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cach
 
 **通过 npm 安装**
 
-在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.0`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.0)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
+在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.1`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.1)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
 
 ```sh
-dsh plugin --profile web add dsh-agent-usage-panel@1.0.0
+dsh plugin --profile web add dsh-agent-usage-panel@1.0.1
 ```
 
 **在「发现」中搜索**
@@ -30,10 +32,10 @@ https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/main/index.js
 
 **通过 GitHub 发布包安装**
 
-在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.0/dsh-agent-usage-panel-1.0.0.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
+在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.1/dsh-agent-usage-panel-1.0.1.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
 
 ```sh
-dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.0/dsh-agent-usage-panel-1.0.0.tgz
+dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.1/dsh-agent-usage-panel-1.0.1.tgz
 ```
 
 以上三种方式任选一种。DeepSeek Harness 的[索引机制](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)允许用户选择索引源。本项目为独立社区插件，与 DeepSeek 官方无隶属关系。
@@ -65,3 +67,11 @@ npm pack --ignore-scripts
 ```
 
 [免费使用许可](LICENSE)允许他人免费安装使用，并允许插件市场提供未修改的官方安装包。保留其他权利。
+
+## 引用与致谢
+
+- 本插件的侧栏面板和本机连接沿用了 [nihaomengi 的 Agent Usage 绑定版](https://github.com/nihaomengi/Agent-Usage/tree/4bc8e4c765298e6b15ec7567403de4ee9624a5c2/plugins/deepseek-harness)的实现。感谢 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 团队提供的[侧栏入口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-sidebar/README.zh.md)、[主面板接口](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-layout/README.zh.md)和[插件索引规范](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)。界面使用宿主提供的 [React](https://react.dev/)。
+- 独立模式按 [DeepSeek API 官方价目表](https://api-docs.deepseek.com/quick_start/pricing/)估算费用。多帧 Zstandard 日志按 [Y. Collet 和 M. Kucherawy 编写的 RFC 8878 第 3.1 节](https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1)划分帧，使用 [Node.js 的 Zstandard 接口](https://nodejs.org/api/zlib.html#zlibzstddecompresssyncbuffer-options)解压。
+- 绑定模式使用 [Agent Usage 账本](https://github.com/nihaomengi/Agent-Usage#引用与致谢)中的金额。工作台的内置价目表沿用了 [zJay26 / Codex Usage v3.0.0](https://github.com/zJay26/codex-usage/blob/v3.0.0/internal/pricing/catalog.json) 的数据，原作者为 Codex Usage contributors，保留其 [MIT 许可](https://github.com/zJay26/codex-usage/blob/v3.0.0/LICENSE)。工作台还收录了 [BerriAI / LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 的部分报价，详见[上游许可](https://github.com/BerriAI/litellm/blob/main/LICENSE)。
+
+项目署名仅适用于本项目制作的内容。第三方组件和资料保留各自的署名与许可。
