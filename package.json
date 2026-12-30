@@ -1,0 +1,58 @@
+{
+  "name": "dsh-agent-usage-panel",
+  "version": "1.0.0",
+  "description": "Agent Usage Panel for DeepSeek Harness · 本地模型用量、缓存、费用估算、趋势与会话请求明细",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "agent-usage",
+    "tokens",
+    "usage",
+    "analytics",
+    "cost",
+    "用量分析",
+    "模型费用"
+  ],
+  "engines": {
+    "node": ">=22.15.0",
+    "dsh": ">=0.2.1 <0.3.0"
+  },
+  "exports": {
+    ".": "./host.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "host.js",
+    "client.js",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "cordis.patch.yml",
+    "native.js",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "author": "nihaomengi",
+  "homepage": "https://github.com/nihaomengi/dsh-agent-usage-panel#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nihaomengi/dsh-agent-usage-panel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nihaomengi/dsh-agent-usage-panel/issues"
+  }
+}

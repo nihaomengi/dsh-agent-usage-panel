@@ -1,0 +1,12 @@
+node_modules/
+*.tgz
+*.log
+.env*
+.npmrc
+*.db
+*.sqlite*
+*.jsonl*
+*.token
+*.key
+*.pem
+.DS_Store

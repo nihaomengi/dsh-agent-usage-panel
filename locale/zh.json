@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Agent Usage Panel · 用量分析",
+    "description": "侧栏查看本机 Harness 的 Token、缓存命中率、按模型估算的费用、交互趋势和会话请求明细。无需账号密钥或单独安装程序。可选连接本机 Agent Usage。"
+  }
+}
