@@ -1,7 +1,7 @@
 {
   "name": "dsh-agent-usage-panel",
-  "version": "1.0.12",
-  "description": "Agent Usage Panel for DeepSeek Harness · 项目与对话明细、多币种费用、账号接入与额度查询",
+  "version": "1.0.13",
+  "description": "Agent Usage Panel for DeepSeek Harness · 按项目、对话、子任务和请求核对 Token、缓存与模型费用，查询余额和额度，支持多币种换算与每日更新价格。",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "keywords": [
@@ -14,7 +14,12 @@
     "analytics",
     "cost",
     "用量分析",
-    "模型费用"
+    "模型费用",
+    "cache-hit-rate",
+    "quota",
+    "multi-currency",
+    "对话明细",
+    "额度查询"
   ],
   "engines": {
     "node": ">=22.15.0",

@@ -15,7 +15,7 @@ const files = ["package.json",...pkg.files.filter(x => !x.includes("*")), "local
 const {publicKey,privateKey} = generateKeyPairSync("ec",{namedCurve:"prime256v1"});
 const key = {keyid:"test",key:publicKey.export({type:"spki",format:"der"}).toString("base64")};
 const registry = "https://registry.npmjs.org";
-const newer = "1.0.13";
+const newer = "1.0.14";
 
 // 生成与生产包文件集相同的小型 tar，不依赖外部 npm、tar 命令或机器上的登录状态。
 function candidate(version, problem) {

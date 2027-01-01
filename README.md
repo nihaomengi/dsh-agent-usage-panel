@@ -1,12 +1,56 @@
 # Agent Usage Panel for DeepSeek Harness
 
-在 Harness 侧栏打开「用量分析」，查看 Token、缓存、模型费用、会话和逐次请求。本地用量分析支持离线运行。更新模型价格、获取在线汇率和查询账号余额需要联网。界面使用中文，支持浅色、深色和窄窗口。
+在 DeepSeek Harness 侧栏打开「用量分析」，从项目一路看到单次请求。**哪段对话最贵、哪个模型用得最多、缓存命中了多少**，都能从同一张表往下查。读取本机用量无需 API Key，可离线使用。
 
-Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cache hits, estimated model costs and session requests offline. No API key required. The panel uses a Chinese UI.
+[安装 1.0.13](#安装) · [功能截图](#功能截图) · [模型价格](#每个环境自动更新模型价格) · [额度与接入](#额度与接入设置) · [报告问题](https://github.com/nihaomengi/dsh-agent-usage-panel/issues/new?title=%5BBug%5D%20) · [建议新功能](https://github.com/nihaomengi/dsh-agent-usage-panel/issues/new?title=%5BFeature%5D%20)
+
+![项目总览 · 比较七天费用趋势、缓存命中率和各模型的费用占比（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/dashboard.png)
+
+**图中是 7 个演示项目。** 七天合计约 47.10 元，其中 DeepSeek V4 Pro 占 74.4%。点开「电商工作台」，可以继续查到「优化商品搜索与筛选」这段对话的 355 次请求。
+
+| 想查什么 | 在面板中怎么做 |
+| --- | --- |
+| 一次对话花了多少 | 展开项目，再选对话。主对话与子任务分别列出，合计只算一次。 |
+| 一笔费用怎么算的 | 展开请求，对照普通输入、缓存、推理和输出，查看报价来源与日期。未知单价的 Token 单列。 |
+| 哪个时段消耗最高 | 切换费用、Token 或请求数，查看峰值与时段明细。可自选起止日期和分钟。 |
+| 还能用多少 | 分开查看 Harness 钱包与 DeepSeek API 余额。绑定 Windows 版 Agent Usage 后可查更多平台，上限和重置时间按来源显示。 |
+| 怎么换算和刷新 | 搜索币种或自定汇率。切换视图复用缓存，用量默认每分钟刷新，可改间隔或立即刷新。 |
+
+**各环境独立更新。** 插件运行时每天检查模型价格，断网保留上次可用价目。汇率、余额查询和插件更新各自独立。费用是估算值，实际扣费以平台账单为准。
+
+Trace local DeepSeek Harness usage from projects to conversations, subtasks and requests. Compare per-model costs, cache hits and trends, filter by minute, convert currencies and check balances. Local analytics work offline without an API key. Online prices refresh daily in each installation. The UI is in Chinese.
 
 > 项目署名「由gpt6.3astra生成」 · [引用与致谢](#引用与致谢)
 
-![用量概览及交互趋势，图中为演示数据](assets/dashboard.png)
+## 功能截图
+
+以下为 1.0.13 实际界面，使用虚构的项目和对话。账号、额度、汇率与更新状态为演示快照。浅色和深色界面跟随宿主主题。点击图片可查看大图。
+
+### 从对话核对到单次请求
+
+对话合计约 10.58 元。左侧列出主对话和三个子任务，右侧按模型拆分用量。展开一条请求，就能核对当时引用的单价。
+
+![对话与子任务 · 展开主对话、三个子任务和两种模型的用量，逐页查看请求（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/session.png)
+
+![单次请求 · 在深色模式下核对输入、缓存、推理、报价日期与费用来源（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/request.png)
+
+### 余额、额度和平台接入
+
+独立模式支持查看 Harness 账号钱包和单次查询 DeepSeek API 余额。图中的多平台列表、凭据管理和 Codex 额度窗口需要绑定 [Agent Usage Windows 版](https://github.com/nihaomengi/Agent-Usage/releases/tag/v1.4.1)。平台缺少的重置时间会标为「未提供」。
+
+![额度查询 · 分开查看 Harness 钱包、API 余额和订阅重置时间（绑定模式）（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/quota.png)
+
+![接入设置 · 按平台选择凭据、客户端授权或本机日志（绑定模式）（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/connections.png)
+
+### 币种、时间和更新方式
+
+选择显示币种后，项目、模型和请求一起换算。账号页保留原币余额，并列显示折算金额。
+
+![多币种换算 · 搜索币种，核对汇率和报价日期，也可自定汇率（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/currency.png)
+
+![自定义时段 · 选择跨天区间，起止时间可精确到分钟（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/range.png)
+
+![插件更新 · 选择自动安装、仅提醒或关闭，在兼容安装上查看热更新状态（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/updates.png)
 
 ## 插件自动更新
 
@@ -31,10 +75,10 @@ Local usage analytics in the DeepSeek Harness sidebar. Browse token totals, cach
 
 **通过 npm 安装**
 
-在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.12`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.12)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
+在「插件 → 添加插件」中输入 `dsh-agent-usage-panel@1.0.13`，核对[包名和发布版本](https://www.npmjs.com/package/dsh-agent-usage-panel/v/1.0.13)后安装。使用 Web 配置的命令行用户可以运行下面的命令。
 
 ```sh
-dsh plugin --profile web add dsh-agent-usage-panel@1.0.12
+dsh plugin --profile web add dsh-agent-usage-panel@1.0.13
 ```
 
 **在「发现」中搜索**
@@ -49,10 +93,10 @@ https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/main/index.js
 
 **通过 GitHub 发布包安装**
 
-在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.12/dsh-agent-usage-panel-1.0.12.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
+在「插件 → 添加插件」中粘贴[官方发布包地址](https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.13/dsh-agent-usage-panel-1.0.13.tgz)。该包由本项目提供，无需在安装时构建。命令行用户可在 Web 配置使用以下命令。
 
 ```sh
-dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.12/dsh-agent-usage-panel-1.0.12.tgz
+dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel/releases/download/v1.0.13/dsh-agent-usage-panel-1.0.13.tgz
 ```
 
 以上三种方式任选一种。DeepSeek Harness 的[索引机制](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)允许用户选择索引源。本项目为独立社区插件，与 DeepSeek 官方无隶属关系。
@@ -88,7 +132,7 @@ dsh plugin --profile web add https://github.com/nihaomengi/dsh-agent-usage-panel
 - **绑定模式**由当前环境的 Agent Usage 执行 `prices`，与工作台共用账本、历史报价和手动单价。按来源分别检查 [LiteLLM](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)、[models.dev](https://models.dev/api.json) 和 [OpenRouter](https://openrouter.ai/api/v1/models)。
 - **离线或更新失败**时保留已有价格，失败来源至少间隔一小时再试。可在「统计说明」中查看更新情况，在请求详情查看实际采用的报价日期。价格更新只下载公开数据，不发送本机模型列表、会话或密钥。设置 `AGENT_USAGE_OFFLINE=1` 可关闭后台价格请求。实际扣款以平台账单为准。
 
-![选择单个模型后展开会话，图中为演示数据](assets/session.png)
+![价格更新 · 在统计说明里查看最近一次获取 DeepSeek 官方价目的日期（演示数据）](https://raw.githubusercontent.com/nihaomengi/dsh-agent-usage-panel/v1.0.13/assets/prices.png)
 
 ## 数据范围与可选接入
 

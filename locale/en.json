@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Agent Usage Panel",
-    "description": "Inspect local DeepSeek Harness tokens, cache hits, model costs, interactive trends and individual session requests. Works offline without keys. Optional Agent Usage integration. Chinese UI."
+    "description": "Trace tokens, cache hits and estimated model costs from projects to individual requests. Filter by time, convert currencies and check Harness and API balances. Each installation refreshes prices daily. Optional Agent Usage integration for more providers. Chinese UI."
   }
 }

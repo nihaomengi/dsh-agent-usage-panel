@@ -389,7 +389,7 @@ function worker(exe, key) {
     const messages = [];
     if (id === 1) messages.push({
       id, method:"initialize", params:{
-        protocolVersion:"2025-06-18", capabilities:{}, clientInfo:{name,version:"1.0.12"},
+        protocolVersion:"2025-06-18", capabilities:{}, clientInfo:{name,version:"1.0.13"},
       },
     }, {method:"notifications/initialized"});
     messages.push({
