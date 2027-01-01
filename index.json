@@ -61,6 +61,18 @@
       },
       "versions": [
         {
+          "version": "1.0.12",
+          "publishTimestamp": 1798806943,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/nihaomengi/dsh-agent-usage-panel.git",
+            "commit": "5457d6cd6e329f36430211a146884cafeb053b5e"
+          },
+          "engines": {
+            "dsh": ">=0.2.1 <0.3.0"
+          }
+        },
+        {
           "version": "1.0.11",
           "publishTimestamp": 1798649935,
           "source": {
