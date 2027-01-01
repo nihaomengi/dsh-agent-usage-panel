@@ -1,7 +1,7 @@
 /** 独立模式只流式处理 Harness 会话的计量字段。内存缓存不保存提示、回答、原始会话编号或完整路径。 */
-import { createHash } from "node:crypto";
-import { lstat, open, opendir, readFile } from "node:fs/promises";
-import { createReadStream } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { lstat, open, opendir, readFile, mkdir, rename, unlink, writeFile } from "node:fs/promises";
+import { createReadStream, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { constants, zstdDecompressSync } from "node:zlib";
 import { pipeline } from "node:stream/promises";
@@ -224,46 +224,149 @@ export async function nameSessions(data, home, signal, roots = new Map()) {
   finally { for (const p of projects) foldConversations(p,titles); }
 }
 
-// 美元 / 百万 Token，按公开标价做参考估算。https://api-docs.deepseek.com/quick_start/pricing/
+const priceUrl = "https://api-docs.deepseek.com/quick_start/pricing/";
+// 每百万 Token 的美元单价。每种型号分空闲、高峰两档，各为普通输入、缓存读取、输出。
+const builtin = {day:"2026-12-30", flash:[[.15,.003,.6],[.3,.006,1.2]],
+  pro:[[.66,.022,1.98],[1.32,.044,3.96]]};
+const validPrice = n => Number.isFinite(n) && n > 0 && n <= 1000;
+function validTable(row) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(row?.day) && Number.isFinite(Date.parse(row.day)) &&
+    new Date(row.day).toISOString().slice(0,10) === row.day &&
+    [row.flash,row.pro].every(pair => Array.isArray(pair) && pair.length === 2 &&
+      pair.every(v => Array.isArray(v) && v.length === 3 && v.every(validPrice) && v[1] <= v[0]));
+}
+
+// 只解析官方美元表的具名列和六个计价行。单位、峰时规则或表结构改变时保留旧表，避免错列计费。
+export function parseDeepSeekPrices(html, today) {
+  const table = html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/i)?.[1];
+  if (!table || !/01:00\s*-\s*04:00 and 06:00\s*-\s*10:00 UTC, Monday through Friday/i.test(html))
+    throw new Error("schedule");
+  const rows = Array.from(table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi), row =>
+    Array.from(row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi), cell =>
+      cell[1].replace(/<sup\b[^>]*>[\s\S]*?<\/sup>/gi,"").replace(/<[^>]+>/g," ")
+        .replace(/\s+/g," ").trim().toLowerCase()));
+  const names = rows.find(r=>r[0] === "model")?.slice(1);
+  const first = rows.findIndex(r=>r[0] === "pricing");
+  if (!names || new Set(names).size !== names.length || first < 0) throw new Error("columns");
+  const result = {day:today};
+  for (const [key,id] of [["flash","deepseek-flash"],["pro","deepseek-v4-pro"]]) {
+    const column = names.indexOf(id);
+    if (column < 0) throw new Error("model");
+    const pair = [[],[]];
+    for (let i=0; i<6; i++) {
+      const row = rows[first+i] || [];
+      const labels = row.slice(0,-names.length);
+      if (i === 0) labels.shift();
+      if (i%2 === 0) {
+        const field = ["1m input tokens (cache hit)","1m input tokens (cache miss)","1m output tokens"][i/2];
+        if (labels.shift() !== field) throw new Error("units");
+      }
+      const raw = row.at(column-names.length);
+      if (labels.length !== 1 || labels[0] !== (i%2 ? "peak" : "off-peak") ||
+          !/^\$\d+(?:\.\d+)?$/.test(raw)) throw new Error("price");
+      pair[i%2][[1,0,2][Math.floor(i/2)]] = Number(raw.slice(1));
+    }
+    result[key] = pair;
+  }
+  if (!validTable(result)) throw new Error("invalid");
+  return result;
+}
+
+// 公开报价保存在当前 DSH 数据目录，插件替换和重启不会丢失。只记录变化，不随用量增长。
+export function nativePrices(home, request = fetch, now = Date.now) {
+  const file = join(home,"dsh-agent-usage-panel-prices.json");
+  function load() {
+    try {
+      const s = lstatSync(file);
+      if (!s.isFile() || s.size > 1024*1024) return;
+      const data = JSON.parse(readFileSync(file,"utf8"));
+      if ([data.attempt,data.success].every(t=>Number.isSafeInteger(t) && t >= 0) &&
+          Array.isArray(data.history) && Boolean(data.history.length) === Boolean(data.success) &&
+          data.history.every((r,i)=>validTable(r) && (!i || r.day > data.history[i-1].day) &&
+            r.day <= day(new Date(data.success)))) return data;
+    } catch { /* 首次启动或缓存损坏时用内置价。 */ }
+  }
+  let state = load() || {attempt:0,success:0,history:[]}, pending;
+  async function refresh(signal) {
+    const at = now(), today = day(new Date(at)), saved = load();
+    // 其他窗口可能已经更新。失败退避跨重启生效，时钟回拨不能永久锁住价格。
+    if (saved && saved.attempt > state.attempt) state = saved;
+    if ((state.success && day(new Date(state.success)) === today) ||
+        (state.attempt > state.success && at >= state.attempt && at-state.attempt < 3600000)) return;
+    let next = {...state,attempt:at};
+    try {
+      const res = await request(priceUrl, {credentials:"omit",redirect:"error",
+        signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),headers:{Accept:"text/html"}});
+      if (!res.ok || !res.body) throw new Error("network");
+      const chunks = [];
+      let bytes = 0;
+      for await (const part of res.body) {
+        if ((bytes += part.length) > 512*1024) throw new Error("size");
+        chunks.push(part);
+      }
+      const row = parseDeepSeekPrices(Buffer.concat(chunks).toString("utf8"),today);
+      const last = state.history.at(-1);
+      const changed = !last || ["flash","pro"].some(k=>JSON.stringify(row[k]) !== JSON.stringify(last[k]));
+      next = {attempt:at,success:at,history:changed ?
+        [...state.history.filter(v=>v.day<today),row] : state.history};
+    } catch { /* 断网或源站改版时只更新尝试时间。 */ }
+    signal.throwIfAborted();
+    state = next;
+    const tmp = file+"."+randomUUID()+".tmp";
+    try {
+      await mkdir(home,{recursive:true});
+      await writeFile(tmp, JSON.stringify(state),{flag:"wx",mode:0o600});
+      await rename(tmp,file);
+    } catch { await unlink(tmp).catch(()=>{}); } // 只读环境仍使用本次内存报价。
+  }
+  return {
+    snapshot:()=>state,
+    update(signal) {
+      return pending ??= refresh(signal).finally(()=>{ pending = null; });
+    },
+  };
+}
+
 // 时段由 UTC 判断。未纳入中国法定节假日与渠道折扣，不把其他平台的同名模型套入官方价格。
-function reference(model, provider, date) {
+function reference(model, provider, date, table) {
   if (
     !["deepseek", "deepseek-account", "deepseek-api", "deepseek api"].includes(
       provider.toLowerCase(),
     )
   )
     return null;
-  const rates = [
+  const pair = [
     "deepseek-flash",
     "deepseek-v4-flash",
     "deepseek-v4-flash-vision-exp",
   ].includes(model)
-    ? [0.15, 0.003, 0.6]
+    ? table.flash
     : model === "deepseek-v4-pro"
-      ? [0.66, 0.022, 1.98]
+      ? table.pro
       : null;
-  if (!rates) return null;
+  if (!pair) return null;
   const h = date.getUTCHours(),
     d = date.getUTCDay();
   const peak = d >= 1 && d <= 5 && ((h >= 1 && h < 4) || (h >= 6 && h < 10));
-  return { rates, peak };
+  return { rates:pair[Number(peak)], peak };
 }
 
-function estimate(model, provider, date, input, cache, writing, out) {
-  const quote = reference(model, provider, date);
+function estimate(model, provider, date, input, cache, writing, out, table) {
+  const quote = reference(model, provider, date, table);
   if (!quote) return null;
   const {rates, peak} = quote;
-  // 单价从每百万 Token 美元换算为每 Token 纳美元。按整纳美元分别计价，
-  // 避免用总额减其他分项时出现极小的虚假输出费用。写入沿用普通输入单价。
-  const unit = (rate) => Math.round(rate * 1000) * (peak ? 2 : 1);
-  const normal = (input - cache - writing) * unit(rates[0]);
-  const read = cache * unit(rates[1]), write = writing * unit(rates[0]);
-  const output = out * unit(rates[2]);
+  // 每百万 Token 美元 × 1000 = 每 Token 纳美元。先乘用量再对各分项取整，
+  // 保留低于 0.001 美元的单价精度，同时避免从总额倒算时产生虚假输出费用。
+  const cost = (count, rate) => Math.round(count * rate * 1000);
+  const normal = cost(input - cache - writing,rates[0]);
+  const read = cost(cache,rates[1]), write = cost(writing,rates[0]);
+  const output = cost(out,rates[2]);
   return {
     usd: (normal + read + write + output) / 1e9,
     costs: { cost_in: normal / 1e9, cost_read: read / 1e9, cost_write: write / 1e9,
       cost_out: output / 1e9 },
-    source: peak ? "API 高峰估算" : "API 空闲估算",
+    source: (table === builtin ? "内置" : "DeepSeek 官网") + (peak ? " · API 高峰估算" : " · API 空闲估算"),
+    rates,
   };
 }
 
@@ -320,7 +423,6 @@ function parseRow(row, ctx) {
     inp = number(u.inputTokens) + cache + writing;
   const tokens = inp + out;
   if (!tokens) return;
-  const cost = estimate(model, provider, date, inp, cache, writing, out);
   return {
     uid: hash(provider + "\u001f" + id),
     agent: label,
@@ -328,7 +430,6 @@ function parseRow(row, ctx) {
     model,
     project: ctx.project || "未指定项目",
     projectId: ctx.projectId ?? hash(""),
-    costs: cost?.costs,
     session: hash([label, provider, sid].join("\u001f")),
     sessionRef: hash(sid),
     role: ctx.role || "main",
@@ -344,9 +445,6 @@ function parseRow(row, ctx) {
     reason: Math.min(number(u.reasoningTokens), out),
     status: "ok",
     latency: null,
-    usd: cost?.usd ?? 0,
-    price_source: cost?.source || "未定价",
-    unknown: cost ? 0 : tokens,
   };
 }
 
@@ -548,12 +646,20 @@ function append(s, row) {
   s.first = Math.min(s.first ?? row.stamp, row.stamp);
   s.last = Math.max(s.last ?? row.stamp, row.stamp);
 }
-// 仅对页面展示的最近请求展开报价，日志缓存中不逐条复制单价表。
-function requestPrices(model, provider, stamp) {
-  const quote = reference(model, provider, new Date(stamp * 1000));
-  if (!quote) return null;
-  const {rates:[normal, read, output], peak} = quote;
-  return [normal,read,normal,output].map(n=>peak ? n * 2 : n);
+// 报价变化只重算受影响的计量行，不重新解压日志。不可改写旧行，其他并发查询可能仍在使用。
+function priceRow(row, table) {
+  if (row.table === table) return row;
+  const cost = estimate(row.model,row.provider,new Date(row.stamp*1000),
+    row.inp,row.cache,row.writing,row.out,table);
+  // 首次解析时直接填充尚未共享的新行，避免大日志逐行复制。
+  const result = row.table ? {...row} : row;
+  result.table = table;
+  result.costs = cost?.costs;
+  result.usd = cost?.usd ?? 0;
+  result.rates = cost?.rates;
+  result.price_source = cost?.source || "未定价";
+  result.unknown = cost ? 0 : row.tokens;
+  return result;
 }
 function finish(s) {
   s.sessions = s.seen.size;
@@ -666,7 +772,7 @@ function report(rows, job, warning) {
     ...(!session && { rankings }),
     grain: hourly ? "hour" : monthly ? "month" : "day",
     trend: [...buckets.values()].sort((a, b) => a.label.localeCompare(b.label)),
-    note: "按当前 DeepSeek API 美元参考价估算，高峰时段按 UTC 工作日计算，未扣除中国法定节假日，也未计入折扣。其他平台及未知模型不计价。",
+    note: "按记录日期匹配 DeepSeek API 美元参考价，高峰时段按 UTC 工作日计算，未扣除中国法定节假日，也未计入折扣。其他平台及未知模型不计价。",
   };
   if (session) data.offset = job.offset || 0;
   if (session)
@@ -676,7 +782,8 @@ function report(rows, job, warning) {
       .map(
         ({
           stamp,
-          provider,
+          rates,
+          table,
           model,
           role,
           inp,
@@ -691,7 +798,8 @@ function report(rows, job, warning) {
           unknown,
         }) => ({
           stamp,
-          unit_price: requestPrices(model,provider,stamp),
+          unit_price: rates ? [rates[0],rates[1],rates[0],rates[2]] : null,
+          price_day: rates ? table.day : undefined,
           model,
           role,
           inp,
@@ -709,10 +817,13 @@ function report(rows, job, warning) {
   return data;
 }
 
-export function createNative(root) {
+export function createNative(root, prices) {
   let cache = new Map();
+  const fallback = [];
   return async function read(job, signal) {
     if (job.tool === "quota") return { items: [] };
+    // 单次查询只用同一份快照，避免下载完成时前后两个会话采用不同口径。
+    const history = prices?.snapshot().history ?? fallback, days = new Map();
     const listing = { files: [], issues: 0, exists: false };
     await filesAt(root, listing, signal);
     const next = new Map(),
@@ -727,12 +838,19 @@ export function createNative(root) {
         break;
       }
       const saved = cache.get(file);
-      const data =
+      let data =
         !job.scan &&
         saved?.signature === signature &&
         saved.rows.length <= remaining
           ? saved
           : await readLog(file, signal, remaining);
+      if (data.history !== history) {
+        const rows = data.rows.map(row => {
+          if (!days.has(row.day)) days.set(row.day,history.findLast(v=>v.day<=row.day) || builtin);
+          return priceRow(row,days.get(row.day));
+        });
+        data = {...data,history,rows};
+      }
       if (!data.issues) next.set(file, { ...data, signature });
       listing.issues += data.issues;
       remaining -= data.rows.length;

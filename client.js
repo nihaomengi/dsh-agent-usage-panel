@@ -6,7 +6,7 @@ window.__ModuleLoader__.load({
     const { createElement: h, useEffect, useLayoutEffect, useState, useRef, useMemo } = require("react");
     const panel = "dsh-agent-usage-panel";
     // 独立于服务端读到的包版本，用于识别仅更新了前端或仅更新了宿主的情况。
-    const clientVersion = "1.0.11";
+    const clientVersion = "1.0.12";
     function Icon() {
       return h(
         "svg",

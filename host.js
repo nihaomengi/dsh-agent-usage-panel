@@ -1,7 +1,7 @@
 /** 原生 Harness 插件。仅在已有的 webServer 注册一个本机同源端点，不启动额外监听器。 */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { createNative, createConversationIndex, nameSessions } from "./native.js";
+import { createNative, createConversationIndex, nameSessions, nativePrices } from "./native.js";
 import { createUpdater, harnessReload } from "./updater.js";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
@@ -139,14 +139,14 @@ function task(input) {
   }
 }
 
-// 日志同步是单次命令，不能从长期查询通道触发写入或调用远端接口。
+// 价目和日志同步使用固定的单次命令。长期查询通道保持离线，不能由请求传入命令或下载地址。
 function launch(exe, command, signal) {
   return spawn(exe, [command], {
     windowsHide: true,
     shell: false,
     cwd: dirname(exe),
     signal,
-    env: { ...process.env, AGENT_USAGE_OFFLINE: "1", PYTHONUTF8: "1" },
+    env: { ...process.env, ...(command !== "prices" && {AGENT_USAGE_OFFLINE:"1"}), PYTHONUTF8:"1" },
     stdio: ["pipe", "pipe", "ignore"],
   });
 }
@@ -250,9 +250,9 @@ async function oneBalance(token, signal) {
 }
 
 const responseLimit = 4 * 1024 * 1024;
-function scan(exe, signal) {
+function runSources(exe, command, signal) {
   return new Promise((resolve, reject) => {
-    const child = launch(exe, "scan", signal);
+    const child = launch(exe, command, signal);
     const chunks = [];
     let bytes = 0;
     child.on("error", reject);
@@ -266,18 +266,24 @@ function scan(exe, signal) {
       try {
         if (code !== 0 || bytes > responseLimit) throw new Error("child");
         const sources = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-        const harness = sources.find((s) => s.source === "dsh");
-        resolve({
-          added: harness?.added ?? 0,
-          issues: harness?.issues ?? 0,
-          exists: !!harness?.exists,
-          total: sources.reduce((a, s) => a + s.added, 0),
-          warnings: sources.reduce((a, s) => a + s.issues, 0),
-        });
+        if (!Array.isArray(sources)) throw new Error("sources");
+        resolve(sources);
       } catch (error) { reject(error); }
     });
     child.stdin.end();
   });
+}
+
+async function scan(exe, signal) {
+  const sources = await runSources(exe, "scan", signal);
+  const harness = sources.find((s) => s.source === "dsh");
+  return {
+    added: harness?.added ?? 0,
+    issues: harness?.issues ?? 0,
+    exists: !!harness?.exists,
+    total: sources.reduce((a, s) => a + s.added, 0),
+    warnings: sources.reduce((a, s) => a + s.issues, 0),
+  };
 }
 
 function ledgerKey(exe) {
@@ -289,6 +295,54 @@ function ledgerKey(exe) {
   };
   return JSON.stringify([exe, home, stamp(exe), stamp(join(home,"config.json")),
     statSync(join(home,"ledger.sqlite"), {throwIfNoEntry:false})?.ino]);
+}
+
+// 价格只跟随宿主生命周期更新，与面板查询、每分钟刷新和 npm 更新互相独立。
+// 使用一次性定时器，等本轮完成后再计时。休眠或跨日后按本机自然日补查。
+export function watchPrices({signal, prices, changed, locate = executable, run = runSources,
+  schedule = setTimeout, now = Date.now}) {
+  let timer, key, lastDay, ledgerNote = "";
+  const date = ms => new Date(ms).toDateString();
+  function arm(ms) {
+    if (signal.aborted) return;
+    timer = schedule(tick, ms);
+    timer?.unref?.();
+  }
+  async function tick() {
+    if (signal.aborted) return;
+    try {
+      if (process.env.AGENT_USAGE_OFFLINE === "1") return;
+      const exe = locate();
+      if (exe) {
+        const current = ledgerKey(exe), today = date(now());
+        if (key === current && lastDay === today) return;
+        // 不加 --force，复用工作台的跨进程锁、每日去重、分源失败退避与手动价格覆盖。
+        const sources = await run(exe,"prices",AbortSignal.any([signal,AbortSignal.timeout(90000)]));
+        if (signal.aborted || !sources.length) return;
+        const count = sources.filter(s=>s.success && !s.error && date(s.success*1000) === today).length;
+        // 新安装首次执行 prices 才会创建 ledger.sqlite，记录建库后的文件标识。
+        key = ledgerKey(exe);
+        lastDay = count === sources.length ? today : undefined;
+        ledgerNote = new Date(now()).toLocaleDateString("zh-CN") + " 价格源已更新 " + count + "/" + sources.length +
+          (lastDay ? "。" : "，其余沿用上次可用价格。");
+        changed();
+      } else {
+        const before = prices.snapshot();
+        await prices.update(signal);
+        if (!signal.aborted && before !== prices.snapshot()) changed();
+      }
+    } catch { /* 绑定暂不可用时不切换数据源，下一轮继续检查。 */ }
+    finally { arm(30*60*1000); }
+  }
+  signal.addEventListener("abort",()=>clearTimeout(timer),{once:true});
+  arm(15000);
+  return exe => {
+    if (process.env.AGENT_USAGE_OFFLINE === "1") return "已关闭价格联网更新。";
+    if (exe) return ledgerNote;
+    const {success,attempt} = prices.snapshot();
+    return (success ? "DeepSeek 官网价目更新于 " + new Date(success).toLocaleDateString("zh-CN") + "。" :
+      "当前使用内置价目。") + (attempt > success ? "最近一次更新未成功，将自动重试。" : "");
+  };
 }
 
 // 一个进程同一时间只处理一条查询。遇到超时、取消、断管或异常输出就丢弃整个通道，
@@ -335,7 +389,7 @@ function worker(exe, key) {
     const messages = [];
     if (id === 1) messages.push({
       id, method:"initialize", params:{
-        protocolVersion:"2025-06-18", capabilities:{}, clientInfo:{name,version:"1.0.11"},
+        protocolVersion:"2025-06-18", capabilities:{}, clientInfo:{name,version:"1.0.12"},
       },
     }, {method:"notifications/initialized"});
     messages.push({
@@ -464,7 +518,12 @@ export function apply(ctx) {
     let accountBusy = false;
     const cache = dashboardCache();
     const ledger = ledgerReader();
-    const localReader = createNative(join(dataHome(), "sessions"));
+    const prices = nativePrices(dataHome());
+    const localReader = createNative(join(dataHome(), "sessions"), prices);
+    const priceNote = watchPrices({signal:lifetime.signal, prices, changed() {
+      cache.clear();
+      ledger.clear();
+    }});
     const tree = createConversationIndex(join(dataHome(), "sessions"));
     async function handler(req, res) {
       const send = (status, doc) => {
@@ -574,6 +633,7 @@ export function apply(ctx) {
           ? await ledger.read(exe, key, job, signal, !Number(age))
           : await localReader(job, signal);
         if (job.tool === "dashboard" || job.tool === "session") {
+          data.note = [data.note,priceNote(exe)].filter(Boolean).join(" ");
           if (!roots && data.projects?.some(p => p.conversations?.some(s => s.sessionRef)))
             roots = await tree(signal, !Number(age));
           await nameSessions(data, dataHome(), signal, roots);
