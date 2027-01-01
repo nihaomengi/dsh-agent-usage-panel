@@ -26,8 +26,8 @@
         "en": "Agent Usage Panel"
       },
       "description": {
-        "zh": "按项目、对话和子任务查看用量与多币种费用，查询 Harness 账号和 API 余额。可选绑定 Agent Usage 接入更多平台。",
-        "en": "Explore usage and converted costs by project, conversation and task. Check Harness and API balances and optionally link Agent Usage for more platforms."
+        "zh": "按项目、对话、子任务和请求核对各模型的 Token、缓存与费用。支持分钟筛选、币种换算、余额和额度查询，各环境每日更新价格。",
+        "en": "Trace model costs and cache hits down to each request. Filter by minute, convert currencies, check balances and quotas, and refresh prices daily per installation."
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4KICA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9Ii42OCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2NmM2ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDY0ZTUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTYiIGhlaWdodD0iOTYiIHJ4PSIyNCIgZmlsbD0idXJsKCNza3kpIi8+CiAgPHBhdGggZD0iTTI1IDY3VjUxbTIzIDE2VjI4bTIzIDM5VjM5IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgZmlsbD0ibm9uZSIvPgo8L3N2Zz4K",
       "author": "nihaomengi",
@@ -56,10 +56,28 @@
           "额度查询",
           "账号接入",
           "币种换算",
-          "对话用量"
+          "对话用量",
+          "缓存命中率",
+          "子任务",
+          "请求明细",
+          "价格更新",
+          "quota",
+          "multi-currency"
         ]
       },
       "versions": [
+        {
+          "version": "1.0.13",
+          "publishTimestamp": 1798808343,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/nihaomengi/dsh-agent-usage-panel.git",
+            "commit": "cffdfe42eb6242da9a2428c0b8f3b97b05272a0c"
+          },
+          "engines": {
+            "dsh": ">=0.2.1 <0.3.0"
+          }
+        },
         {
           "version": "1.0.12",
           "publishTimestamp": 1798806943,
